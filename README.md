@@ -1,102 +1,87 @@
 # King County House Price Prediction
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white)](https://pandas.pydata.org/)
-[![Scikit--learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)](https://jupyter.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-Regression-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![CI](https://github.com/SirShadmehr/kc_house_price/actions/workflows/ci.yml/badge.svg)](https://github.com/SirShadmehr/kc_house_price/actions/workflows/ci.yml)
 
-## Description
+An end-to-end regression project for estimating residential sale prices from the King County house-sales dataset. The project compares linear regression, random forest, and extra trees models, selects a candidate using cross-validation on the training partition, and evaluates the selected pipeline once on a held-out test set.
 
-An end-to-end regression project that estimates residential sale prices using the King County house sales dataset. The baseline model uses living area, bedroom count, and ZIP code as input features, with a Random Forest Regressor to predict house prices. The notebook demonstrates data inspection, basic cleaning, preprocessing, model training, evaluation, and an example prediction.
+## What this project demonstrates
 
-## Tech Stack
+- Reproducible, command-line model training in an installable Python package.
+- Data validation and focused handling of invalid target, living-area, and bedroom records.
+- Numeric median imputation and categorical one-hot encoding inside a scikit-learn Pipeline.
+- ZIP codes treated as categories rather than continuous measurements.
+- Training-only cross-validation for model selection; the test set is reserved for final evaluation.
+- MAE, RMSE, and R² reporting, plus a serialized preprocessing/model pipeline.
+- Automated tests and GitHub Actions CI.
 
-- **Language:** Python
-- **Data analysis:** Pandas, NumPy
-- **Machine learning:** Scikit-learn
-- **Development:** Jupyter Notebook
-- **Visualization:** Matplotlib, Seaborn (available for future EDA charts)
+## Repository structure
 
-## Key Features
+~~~text
+.
+├── data/                 # Add kc_house_data.csv locally (not committed)
+├── models/               # Generated model artifact (not committed)
+├── notebooks/            # Exploratory notebook
+├── reports/              # Generated metrics JSON
+├── src/kc_house_price/   # Reusable training and prediction code
+├── tests/                # Unit and integration tests
+├── .github/workflows/    # CI workflow
+├── pyproject.toml
+└── README.md
+~~~
 
-- Loads the dataset from a project-relative path.
-- Inspects dataset structure, data types, missing values, and descriptive statistics.
-- Filters records with invalid bedroom counts (`bedrooms <= 0` or `bedrooms >= 30`).
-- Uses `sqft_living`, `bedrooms`, and `zipcode` to predict `price`.
-- Applies median imputation and one-hot encoding inside a Scikit-learn preprocessing pipeline.
-- Trains a Random Forest regression model.
-- Evaluates predictions with MAE, RMSE, and R².
-- Demonstrates prediction for a sample property.
+## Dataset
 
-## Process & Learnings
+This project expects a CSV named kc_house_data.csv at data/kc_house_data.csv. The dataset is intentionally not bundled with the repository. Obtain a copy from a source whose terms permit your intended use and place it in data/.
 
-The workflow starts with data inspection and a focused data-quality rule for bedroom counts. The data is then split into training and test sets. Preprocessing is fitted only on the training data through a `ColumnTransformer` and `Pipeline`, helping prevent preprocessing leakage and ensuring the same transformations are applied during inference. ZIP codes are handled as categorical data rather than continuous numbers.
+Required columns: price, sqft_living, bedrooms, and zipcode.
 
-**Current scope:** this is a baseline model using three selected features. No performance score is published here because results depend on the exact dataset file and have not been verified in this repository package.
+Additional available predictors are used automatically when present: bathrooms, floors, waterfront, view, condition, grade, sqft_above, sqft_basement, yr_built, yr_renovated, lat, long, sqft_living15, and sqft_lot15. Identifier and sale-date columns are not used as predictors in this baseline.
 
-**Potential improvements:**
+## Quickstart
 
-- Expand feature selection with additional property, condition, and location attributes.
-- Add exploratory visualizations and residual/error analysis.
-- Compare Random Forest with Linear Regression, Gradient Boosting, and other regressors.
-- Use cross-validation and hyperparameter tuning.
-- Save the fitted pipeline and build a small prediction API or web interface.
+Create a virtual environment and install the project:
 
-## How to Run
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/SirShadmehr/kc-house-price-prediction.git
-cd kc-house-price-prediction
-```
-
-### 2. Create and activate a virtual environment
-
-**Windows PowerShell:**
-
-```powershell
+~~~bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux:**
-
-```bash
-python3 -m venv .venv
+# macOS / Linux
 source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
+pip install -e ".[dev,notebook]"
+~~~
 
-### 4. Add the dataset
+Place the CSV in data/, then train:
 
-Place the CSV file named `kc_house_data.csv` inside the `data/` directory:
+~~~bash
+kc-house-price-train
+~~~
 
-```text
-data/kc_house_data.csv
-```
+Or use the module directly:
 
-The dataset is not bundled with this repository. Make sure you have the right to use and redistribute your copy before publishing it.
+~~~bash
+python -m kc_house_price.cli --data data/kc_house_data.csv --model models/house_price_pipeline.joblib --metrics reports/metrics.json
+~~~
 
-### 5. Launch the notebook
+The command writes a reusable pipeline to models/ and a JSON report to reports/. To run tests without the dataset:
 
-```bash
-jupyter notebook
-```
+~~~bash
+python -m pytest -q
+~~~
 
-Open `notebooks/kc_house_data.ipynb` and run the cells from top to bottom.
+To explore the original analysis notebook, launch Jupyter and open notebooks/kc_house_data.ipynb.
 
-## Video Preview / Live Demo
+## Evaluation protocol
 
-- **Live demo:** Not available yet.
-- **Video preview:** Add a link here when a project walkthrough is published.
+A fixed random seed makes the split reproducible. Candidate models are compared using K-fold mean absolute error on the training partition only. The lowest-CV-MAE candidate is refit on all training data, then scored once on the untouched test partition. All imputers and encoders are fitted inside each CV fold by the pipeline, preventing preprocessing leakage.
 
----
+Metrics are written to reports/metrics.json; no score is hard-coded in this README because the dataset is supplied locally and results should be generated from the exact file used.
 
-*Built as a practical Machine Learning regression project.*
+## Limitations and responsible use
+
+This is an educational baseline, not a professional property valuation. The selected feature set is intentionally limited, geographic and temporal market shifts are not modeled, and predictions may be inaccurate for unusual properties or changing market conditions. Do not use the output as the sole basis for financial or real-estate decisions.
+
+## License
+
+No license is currently specified. All rights to the source code remain with its author unless a license is added.
