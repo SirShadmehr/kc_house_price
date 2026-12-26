@@ -46,7 +46,7 @@ def load_dataset(path: str | Path) -> pd.DataFrame:
     frame = frame.loc[(frame["bedrooms"] > 0) & (frame["bedrooms"] < 30)].copy()
     if len(frame) < 10:
         raise ValueError("At least 10 valid rows are required after data-quality filtering.")
-    frame["zipcode"] = frame["zipcode"].astype(str).str.replace(r"\\.0$", "", regex=True)
+    frame["zipcode"] = frame["zipcode"].astype(str).str.replace(r"\.0$", "", regex=True)
     return frame.reset_index(drop=True)
 
 
